@@ -1,0 +1,1031 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Centro Atabex — Panel Financiero</title>
+
+<!-- PWA -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#002D62">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Atabex Finance">
+<meta name="mobile-web-app-capable" content="yes">
+
+<style>
+  :root {
+    --blue: #002D62;
+    --red: #EF3340;
+    --blue-light: #1a4a8a;
+    --gray-bg: #f4f6f9;
+    --white: #ffffff;
+    --border: #dde3ec;
+    --text: #1a1a2e;
+    --muted: #6b7280;
+    --green: #16a34a;
+    --green-light: #dcfce7;
+    --yellow: #ca8a04;
+    --yellow-light: #fef9c3;
+    --red-light: #fee2e2;
+    --blue-pale: #eff6ff;
+    --shadow: 0 2px 8px rgba(0,45,98,.10);
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Arial, sans-serif; font-size: 14px; background: var(--gray-bg); color: var(--text); }
+
+  header {
+    background: var(--blue);
+    color: white;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: 0 2px 6px rgba(0,0,0,.18);
+    position: sticky; top: 0; z-index: 100;
+  }
+  header h1 { font-size: 18px; font-weight: 700; }
+  header .sub { font-size: 11px; opacity: .7; margin-top: 2px; }
+  #last-saved { font-size: 11px; opacity: .6; }
+
+  .tabs-bar {
+    background: var(--blue);
+    display: flex;
+    gap: 0;
+    padding: 0 16px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .tabs-bar::-webkit-scrollbar { display: none; }
+  .tab-btn {
+    background: transparent;
+    border: none;
+    color: rgba(255,255,255,.65);
+    padding: 11px 14px;
+    cursor: pointer;
+    font-size: 12.5px;
+    font-weight: 600;
+    border-bottom: 3px solid transparent;
+    white-space: nowrap;
+    transition: all .15s;
+  }
+  .tab-btn:hover { color: white; }
+  .tab-btn.active { color: white; border-bottom-color: var(--red); }
+
+  .tab-content { display: none; padding: 22px; }
+  .tab-content.active { display: block; }
+
+  .card {
+    background: white;
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    box-shadow: var(--shadow);
+    border: 1px solid var(--border);
+    margin-bottom: 18px;
+  }
+  .card-title { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; margin-bottom: 10px; }
+
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; margin-bottom: 20px; }
+  .kpi { background: white; border-radius: var(--radius); padding: 16px 18px; box-shadow: var(--shadow); border: 1px solid var(--border); }
+  .kpi .lbl { font-size: 11px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: .5px; }
+  .kpi .val { font-size: 24px; font-weight: 700; color: var(--blue); margin: 4px 0 2px; }
+  .kpi .hint { font-size: 11px; color: var(--muted); }
+  .kpi.green .val { color: var(--green); }
+  .kpi.red .val { color: var(--red); }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { background: var(--gray-bg); color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .5px; padding: 9px 12px; text-align: left; border-bottom: 2px solid var(--border); white-space: nowrap; }
+  td { padding: 9px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: #f8fafd; }
+
+  .badge { display: inline-block; padding: 3px 9px; border-radius: 20px; font-size: 11px; font-weight: 700; }
+  .badge-green { background: var(--green-light); color: var(--green); }
+  .badge-yellow { background: var(--yellow-light); color: var(--yellow); }
+  .badge-red { background: var(--red-light); color: var(--red); }
+  .badge-blue { background: var(--blue-pale); color: var(--blue); }
+  .badge-gray { background: #f1f5f9; color: #64748b; }
+
+  .btn { padding: 8px 15px; border-radius: 7px; border: none; cursor: pointer; font-size: 13px; font-weight: 600; transition: all .15s; }
+  .btn-primary { background: var(--blue); color: white; }
+  .btn-primary:hover { background: var(--blue-light); }
+  .btn-danger { background: var(--red-light); color: var(--red); }
+  .btn-danger:hover { background: #fca5a5; }
+  .btn-sm { padding: 4px 9px; font-size: 11px; }
+  .btn-gray { background: var(--gray-bg); color: var(--text); border: 1px solid var(--border); }
+
+  .form-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; margin-bottom: 14px; }
+  .form-group { display: flex; flex-direction: column; gap: 4px; }
+  .form-group label { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; }
+  .form-group input, .form-group select {
+    padding: 7px 10px; border: 1px solid var(--border); border-radius: 7px;
+    font-size: 13px; background: white; color: var(--text); outline: none;
+  }
+  .form-group input:focus, .form-group select:focus { border-color: var(--blue); box-shadow: 0 0 0 2px rgba(0,45,98,.08); }
+
+  .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+  .section-header h2 { font-size: 16px; font-weight: 700; color: var(--blue); }
+
+  .progress-bar { height: 7px; background: var(--gray-bg); border-radius: 10px; overflow: hidden; margin-bottom: 2px; }
+  .progress-fill { height: 100%; border-radius: 10px; }
+
+  .cashflow-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-bottom: 20px; }
+  .cf-card { background: white; border-radius: var(--radius); padding: 14px 16px; border: 1px solid var(--border); box-shadow: var(--shadow); }
+  .cf-card .cf-month { font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 6px; }
+  .cf-card .cf-net { font-size: 20px; font-weight: 700; }
+  .cf-card .cf-det { font-size: 11px; color: var(--muted); margin-top: 3px; }
+
+  .charge-result { margin-top: 14px; padding: 14px; background: var(--blue-pale); border-radius: var(--radius); border: 1px solid #bfdbfe; }
+  .charge-result h3 { color: var(--blue); font-size: 14px; margin-bottom: 8px; }
+
+  .toggle-chk { cursor: pointer; width: 16px; height: 16px; }
+  .overdue { color: var(--red); font-weight: 700; }
+  .text-right { text-align: right; }
+  .text-green { color: var(--green); }
+  .text-red { color: var(--red); }
+  .fw-bold { font-weight: 700; }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  @media (max-width: 700px) { .two-col { grid-template-columns: 1fr; } }
+
+  #install-banner {
+    display: none;
+    background: var(--blue-pale);
+    border: 1px solid #bfdbfe;
+    border-radius: var(--radius);
+    padding: 10px 16px;
+    margin: 12px 22px 0;
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  #install-banner button { padding: 6px 14px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>Centro Atabex — Panel Financiero</h1>
+    <div class="sub">Dr. Antonio González-Walker · Caguas, PR</div>
+  </div>
+  <span id="last-saved"></span>
+</header>
+
+<div id="install-banner" style="display:none;">
+  <span>Instala esta app para acceso offline</span>
+  <button class="btn btn-primary btn-sm" id="install-btn">Instalar App</button>
+  <button class="btn btn-gray btn-sm" onclick="document.getElementById('install-banner').style.display='none'">✕</button>
+</div>
+
+<div class="tabs-bar">
+  <button class="tab-btn active" data-tab="dashboard">Dashboard</button>
+  <button class="tab-btn" data-tab="grants">Grants</button>
+  <button class="tab-btn" data-tab="revenue">Ingresos</button>
+  <button class="tab-btn" data-tab="deliverables">Entregables</button>
+  <button class="tab-btn" data-tab="subscriptions">Suscripciones</button>
+  <button class="tab-btn" data-tab="bills">Facturas</button>
+  <button class="tab-btn" data-tab="cashflow">Flujo de Caja</button>
+  <button class="tab-btn" data-tab="charges">Cargos</button>
+</div>
+
+<!-- DASHBOARD -->
+<div id="tab-dashboard" class="tab-content active">
+  <div class="kpi-grid" id="kpi-grid"></div>
+  <div class="two-col">
+    <div class="card"><div class="card-title">Grants — Estado Resumen</div><div id="dash-grants"></div></div>
+    <div class="card"><div class="card-title">Próximos Vencimientos</div><div id="dash-upcoming"></div></div>
+  </div>
+  <div class="two-col">
+    <div class="card"><div class="card-title">Ingresos Activos (mensual est.)</div><div id="dash-revenue"></div></div>
+    <div class="card"><div class="card-title">Gastos Fijos Mensuales</div><div id="dash-expenses"></div></div>
+  </div>
+</div>
+
+<!-- GRANTS -->
+<div id="tab-grants" class="tab-content">
+  <div class="section-header">
+    <h2>Becas &amp; Grants</h2>
+    <button class="btn btn-primary" onclick="openGrantModal()">+ Agregar</button>
+  </div>
+  <div class="card" style="padding:0;overflow:hidden;">
+    <table><thead><tr>
+      <th>Nombre</th><th>Fuente</th><th>Monto</th><th>Estado</th>
+      <th>Fecha Límite</th><th>Recibido</th><th>Progreso</th><th></th>
+    </tr></thead>
+    <tbody id="grants-tbody"></tbody></table>
+  </div>
+  <div id="grant-form" class="card" style="display:none;">
+    <h3 style="color:var(--blue);font-size:14px;margin-bottom:12px;" id="grant-form-title">Nuevo Grant</h3>
+    <div class="form-row">
+      <div class="form-group"><label>Nombre</label><input id="gf-name" style="width:260px;" placeholder="Nombre del grant"></div>
+      <div class="form-group"><label>Fuente</label><input id="gf-source" style="width:190px;" placeholder="Entidad"></div>
+      <div class="form-group"><label>Monto Solicitado $</label><input id="gf-amount" type="number" style="width:120px;"></div>
+      <div class="form-group"><label>Monto Otorgado $</label><input id="gf-awarded" type="number" style="width:120px;"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Estado</label>
+        <select id="gf-status" style="width:150px;">
+          <option value="prospecting">Prospección</option>
+          <option value="applied">Aplicado</option>
+          <option value="active">Activo</option>
+          <option value="closed">Cerrado</option>
+          <option value="rejected">Rechazado</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Fecha Límite</label><input id="gf-deadline" type="date" style="width:150px;"></div>
+      <div class="form-group"><label>Recibido $</label><input id="gf-received" type="number" style="width:120px;"></div>
+      <div class="form-group"><label>Notas</label><input id="gf-notes" style="width:220px;"></div>
+    </div>
+    <div style="display:flex;gap:10px;">
+      <button class="btn btn-primary" onclick="saveGrant()">Guardar</button>
+      <button class="btn btn-gray" onclick="closeGrantForm()">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<!-- REVENUE -->
+<div id="tab-revenue" class="tab-content">
+  <div class="section-header">
+    <h2>Fuentes de Ingresos</h2>
+    <button class="btn btn-primary" onclick="openRevenueModal()">+ Agregar</button>
+  </div>
+  <div class="card" style="padding:0;overflow:hidden;">
+    <table><thead><tr>
+      <th>Descripción</th><th>Monto</th><th>Frecuencia</th><th>Próximo Pago</th><th>Estado</th><th></th>
+    </tr></thead>
+    <tbody id="revenue-tbody"></tbody></table>
+  </div>
+  <div id="revenue-form" class="card" style="display:none;">
+    <h3 style="color:var(--blue);font-size:14px;margin-bottom:12px;">Fuente de Ingreso</h3>
+    <div class="form-row">
+      <div class="form-group"><label>Descripción</label><input id="rf-desc" style="width:270px;"></div>
+      <div class="form-group"><label>Monto $</label><input id="rf-amount" type="number" style="width:120px;"></div>
+      <div class="form-group"><label>Frecuencia</label>
+        <select id="rf-freq" style="width:150px;">
+          <option value="monthly">Mensual</option>
+          <option value="quarterly">Trimestral</option>
+          <option value="annually">Anual</option>
+          <option value="one-time">Única vez</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Próximo Pago</label><input id="rf-next" type="date" style="width:150px;"></div>
+      <div class="form-group"><label>Estado</label>
+        <select id="rf-status" style="width:140px;">
+          <option value="active">Confirmado</option>
+          <option value="pending">Pendiente</option>
+          <option value="paused">Pausado</option>
+        </select>
+      </div>
+    </div>
+    <div style="display:flex;gap:10px;">
+      <button class="btn btn-primary" onclick="saveRevenue()">Guardar</button>
+      <button class="btn btn-gray" onclick="closeRevenueForm()">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<!-- DELIVERABLES -->
+<div id="tab-deliverables" class="tab-content">
+  <div class="section-header">
+    <h2>Entregables de Contratos</h2>
+    <button class="btn btn-primary" onclick="openDeliverableModal()">+ Agregar</button>
+  </div>
+  <div class="card" style="padding:0;overflow:hidden;">
+    <table><thead><tr>
+      <th>Entregable</th><th>Contrato / Grant</th><th>Fecha Límite</th>
+      <th>Valor $</th><th>Estado</th><th>✓</th><th></th>
+    </tr></thead>
+    <tbody id="deliverables-tbody"></tbody></table>
+  </div>
+  <div id="deliverable-form" class="card" style="display:none;">
+    <h3 style="color:var(--blue);font-size:14px;margin-bottom:12px;">Entregable</h3>
+    <div class="form-row">
+      <div class="form-group"><label>Entregable</label><input id="df-name" style="width:270px;"></div>
+      <div class="form-group"><label>Contrato / Grant</label><input id="df-contract" style="width:210px;"></div>
+      <div class="form-group"><label>Fecha Límite</label><input id="df-deadline" type="date" style="width:150px;"></div>
+      <div class="form-group"><label>Valor $</label><input id="df-value" type="number" style="width:110px;"></div>
+      <div class="form-group"><label>Estado</label>
+        <select id="df-status" style="width:150px;">
+          <option value="pending">Pendiente</option>
+          <option value="in-progress">En Progreso</option>
+          <option value="completed">Completado</option>
+          <option value="overdue">Vencido</option>
+        </select>
+      </div>
+    </div>
+    <div style="display:flex;gap:10px;">
+      <button class="btn btn-primary" onclick="saveDeliverable()">Guardar</button>
+      <button class="btn btn-gray" onclick="closeDeliverableForm()">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<!-- SUBSCRIPTIONS -->
+<div id="tab-subscriptions" class="tab-content">
+  <div class="section-header">
+    <h2>Suscripciones</h2>
+    <button class="btn btn-primary" onclick="openSubModal()">+ Agregar</button>
+  </div>
+  <div class="card" style="padding:0;overflow:hidden;">
+    <table><thead><tr>
+      <th>Servicio</th><th>Mensual $</th><th>Frecuencia</th><th>Día cobro</th>
+      <th>Categoría</th><th>Nota</th><th>Activo</th><th></th>
+    </tr></thead>
+    <tbody id="subs-tbody"></tbody></table>
+  </div>
+  <div class="card" style="padding:12px 18px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <span style="font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;">Total Mensual</span>
+      <span id="subs-total" style="font-size:18px;font-weight:700;color:var(--blue);"></span>
+    </div>
+  </div>
+  <div id="sub-form" class="card" style="display:none;">
+    <h3 style="color:var(--blue);font-size:14px;margin-bottom:12px;">Suscripción</h3>
+    <div class="form-row">
+      <div class="form-group"><label>Servicio</label><input id="sf-name" style="width:190px;"></div>
+      <div class="form-group"><label>Monto $</label><input id="sf-amount" type="number" style="width:100px;"></div>
+      <div class="form-group"><label>Frecuencia</label>
+        <select id="sf-freq" style="width:140px;">
+          <option value="monthly">Mensual</option>
+          <option value="annually">Anual</option>
+          <option value="quarterly">Trimestral</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Día cobro</label><input id="sf-day" type="number" min="1" max="31" style="width:90px;"></div>
+      <div class="form-group"><label>Categoría</label>
+        <select id="sf-cat" style="width:160px;">
+          <option value="technology">Tecnología</option>
+          <option value="entertainment">Entretenimiento</option>
+          <option value="productivity">Productividad</option>
+          <option value="communication">Comunicación</option>
+          <option value="other">Otro</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Nota</label><input id="sf-note" style="width:170px;" placeholder="revisar, desconocido..."></div>
+    </div>
+    <div style="display:flex;gap:10px;">
+      <button class="btn btn-primary" onclick="saveSub()">Guardar</button>
+      <button class="btn btn-gray" onclick="closeSubForm()">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<!-- BILLS -->
+<div id="tab-bills" class="tab-content">
+  <div class="section-header">
+    <h2>Facturas Recurrentes</h2>
+    <button class="btn btn-primary" onclick="openBillModal()">+ Agregar</button>
+  </div>
+  <div class="card" style="padding:0;overflow:hidden;">
+    <table><thead><tr>
+      <th>Descripción</th><th>Monto $</th><th>Día</th><th>Próximo Venc.</th><th>Estado</th><th>Pagado</th><th></th>
+    </tr></thead>
+    <tbody id="bills-tbody"></tbody></table>
+  </div>
+  <div class="card" style="padding:12px 18px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <span style="font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;">Total Mensual</span>
+      <span id="bills-total" style="font-size:18px;font-weight:700;color:var(--blue);"></span>
+    </div>
+  </div>
+  <div id="bill-form" class="card" style="display:none;">
+    <h3 style="color:var(--blue);font-size:14px;margin-bottom:12px;">Factura</h3>
+    <div class="form-row">
+      <div class="form-group"><label>Descripción</label><input id="bf-desc" style="width:230px;"></div>
+      <div class="form-group"><label>Monto $</label><input id="bf-amount" type="number" style="width:100px;"></div>
+      <div class="form-group"><label>Día del mes</label><input id="bf-day" type="number" min="1" max="31" style="width:100px;"></div>
+      <div class="form-group"><label>Categoría</label>
+        <select id="bf-cat" style="width:160px;">
+          <option value="utilities">Utilities</option>
+          <option value="internet">Internet / Telecom</option>
+          <option value="rent">Renta</option>
+          <option value="insurance">Seguro</option>
+          <option value="other">Otro</option>
+        </select>
+      </div>
+    </div>
+    <div style="display:flex;gap:10px;">
+      <button class="btn btn-primary" onclick="saveBill()">Guardar</button>
+      <button class="btn btn-gray" onclick="closeBillForm()">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<!-- CASH FLOW -->
+<div id="tab-cashflow" class="tab-content">
+  <div class="section-header">
+    <h2>Flujo de Caja — Proyección 6 Meses</h2>
+    <div style="display:flex;align-items:flex-end;gap:10px;">
+      <div class="form-group"><label>Saldo Inicial $</label><input id="cf-balance" type="number" style="width:140px;" oninput="renderCashFlow()"></div>
+      <button class="btn btn-primary" onclick="renderCashFlow()">Recalcular</button>
+    </div>
+  </div>
+  <div id="cashflow-content"></div>
+</div>
+
+<!-- CHARGE ANALYZER -->
+<div id="tab-charges" class="tab-content">
+  <div class="section-header"><h2>Analizador de Cargos</h2></div>
+  <div class="card">
+    <p style="color:var(--muted);font-size:13px;margin-bottom:14px;">Identifica cargos desconocidos contra tus suscripciones y facturas.</p>
+    <div class="form-row" style="align-items:flex-end;">
+      <div class="form-group"><label>Monto del Cargo $</label><input id="ca-amount" type="number" style="width:140px;"></div>
+      <div class="form-group"><label>Descripción / Comerciante</label><input id="ca-desc" style="width:260px;" placeholder="ej: APPLE, NETFLIX"></div>
+      <div class="form-group"><label>Fecha</label><input id="ca-date" type="date" style="width:150px;"></div>
+      <button class="btn btn-primary" onclick="analyzeCharge()">Analizar</button>
+    </div>
+    <div id="charge-result"></div>
+  </div>
+  <div class="card">
+    <div class="card-title">Historial</div>
+    <table><thead><tr><th>Fecha</th><th>Monto</th><th>Descripción</th><th>Coincidencia</th><th></th></tr></thead>
+    <tbody id="charges-history"></tbody></table>
+  </div>
+</div>
+
+<script>
+// ── STATE ──────────────────────────────────────────────────────────────────────
+let state = {};
+let editingId = { grant: null, revenue: null, deliverable: null, sub: null, bill: null };
+
+const SEED = {
+  grants: [
+    { id:'g1', name:'Fondo P&G 2024-2025', source:'Fundación Comunitaria PR', amount:25000, awarded:25000, status:'active', deadline:'2025-09-30', received:12500, notes:'Disbursements trimestrales en curso' },
+    { id:'g2', name:'Ecosistema Digital RH-Caguas', source:'Municipio de Caguas', amount:45000, awarded:0, status:'applied', deadline:'2026-04-15', received:0, notes:'Propuesta entregada' },
+    { id:'g3', name:'Juegotón de Caguas', source:'Municipio de Caguas', amount:30000, awarded:0, status:'prospecting', deadline:'2026-05-01', received:0, notes:'En desarrollo' },
+    { id:'g4', name:'Patrimonio Cultural', source:'ICP', amount:15000, awarded:0, status:'prospecting', deadline:'2026-06-30', received:0, notes:'' }
+  ],
+  revenue: [
+    { id:'r1', desc:'Fundación Comunitaria — desembolso trimestral', amount:12500, freq:'quarterly', nextDate:'2026-04-01', status:'active' },
+    { id:'r2', desc:'Municipio Caguas — contrato servicios', amount:8000, freq:'monthly', nextDate:'2026-04-05', status:'pending' },
+    { id:'r3', desc:'Cuota talleres comunitarios', amount:1200, freq:'monthly', nextDate:'2026-04-10', status:'active' }
+  ],
+  deliverables: [
+    { id:'d1', name:'Informe narrativo Fondo P&G Q1', contract:'Fondo P&G 2024-2025', deadline:'2026-04-30', value:0, status:'pending', completed:false },
+    { id:'d2', name:'Informe financiero Fondo P&G Q1', contract:'Fondo P&G 2024-2025', deadline:'2026-04-30', value:0, status:'pending', completed:false },
+    { id:'d3', name:'Documentación evento piloto', contract:'Ecosistema Digital RH', deadline:'2026-04-20', value:10000, status:'in-progress', completed:false },
+    { id:'d4', name:'Actualización progreso Cumbre', contract:'Ecosistema Digital RH', deadline:'2026-05-10', value:15000, status:'pending', completed:false }
+  ],
+  subscriptions: [
+    { id:'s1', name:'Apple iCloud', amount:2.99, freq:'monthly', day:1, category:'technology', note:'', active:true },
+    { id:'s2', name:'Apple TV+', amount:9.99, freq:'monthly', day:1, category:'entertainment', note:'', active:true },
+    { id:'s3', name:'Apple Music', amount:10.99, freq:'monthly', day:1, category:'entertainment', note:'desconocido — verificar uso', active:true },
+    { id:'s4', name:'Netflix', amount:15.49, freq:'monthly', day:15, category:'entertainment', note:'', active:true },
+    { id:'s5', name:'Spotify', amount:10.99, freq:'monthly', day:20, category:'entertainment', note:'revisar — posible cancelar', active:true }
+  ],
+  bills: [
+    { id:'b1', desc:'AEE — Energía Eléctrica', amount:120, day:5, category:'utilities', paid:false },
+    { id:'b2', desc:'Liberty — Internet', amount:65, day:12, category:'internet', paid:false },
+    { id:'b3', desc:'Plan de Teléfono', amount:45, day:18, category:'internet', paid:false }
+  ],
+  chargeHistory: [],
+  cfBalance: 5000
+};
+
+// ── PERSISTENCE ────────────────────────────────────────────────────────────────
+function saveState() {
+  try {
+    localStorage.setItem('atabex_v2', JSON.stringify(state));
+    const t = new Date().toLocaleTimeString('es-PR', { hour:'2-digit', minute:'2-digit' });
+    document.getElementById('last-saved').textContent = 'Guardado ' + t;
+  } catch(e) {}
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem('atabex_v2');
+    if (raw) {
+      state = JSON.parse(raw);
+      if (state.cfBalance === undefined) state.cfBalance = 0;
+    } else {
+      state = JSON.parse(JSON.stringify(SEED));
+    }
+  } catch(e) {
+    state = JSON.parse(JSON.stringify(SEED));
+  }
+}
+
+// ── UTILS ──────────────────────────────────────────────────────────────────────
+function uid() { return '_' + Math.random().toString(36).substr(2,9); }
+function fmt(n) { return new Intl.NumberFormat('en-US', { style:'currency', currency:'USD' }).format(n||0); }
+function fmtDate(s) {
+  if (!s) return '—';
+  const d = new Date(s + 'T12:00:00');
+  return d.toLocaleDateString('es-PR', { month:'short', day:'numeric', year:'numeric' });
+}
+function today() { return new Date().toISOString().split('T')[0]; }
+function daysUntil(ds) {
+  if (!ds) return null;
+  const d = new Date(ds + 'T12:00:00');
+  const now = new Date(); now.setHours(0,0,0,0);
+  return Math.ceil((d - now) / 86400000);
+}
+function nextBillDate(day) {
+  const now = new Date();
+  const cur = now.getDate();
+  let month = now.getMonth(), year = now.getFullYear();
+  if (cur >= day) { month++; if (month > 11) { month = 0; year++; } }
+  return new Date(year, month, day).toISOString().split('T')[0];
+}
+function monthlyEquiv(amount, freq) {
+  if (freq === 'monthly') return amount;
+  if (freq === 'quarterly') return amount / 3;
+  if (freq === 'annually') return amount / 12;
+  return amount;
+}
+function daysBadge(days) {
+  if (days === null) return '—';
+  if (days < 0) return `<span class="overdue">Vencido (${Math.abs(days)}d)</span>`;
+  if (days <= 7) return `<span style="color:var(--red);font-weight:700;">${days}d</span>`;
+  if (days <= 30) return `<span style="color:var(--yellow);font-weight:700;">${days}d</span>`;
+  return `${days}d`;
+}
+
+const SL = { prospecting:'Prospección', applied:'Aplicado', active:'Activo', closed:'Cerrado', rejected:'Rechazado' };
+const SB = { prospecting:'badge-gray', applied:'badge-yellow', active:'badge-green', closed:'badge-blue', rejected:'badge-red' };
+const DSL = { pending:'Pendiente', 'in-progress':'En Progreso', completed:'Completado', overdue:'Vencido' };
+const DSB = { pending:'badge-yellow', 'in-progress':'badge-blue', completed:'badge-green', overdue:'badge-red' };
+const FL = { monthly:'Mensual', quarterly:'Trimestral', annually:'Anual', 'one-time':'Única vez' };
+const CL = { technology:'Tecnología', entertainment:'Entretenimiento', productivity:'Productividad', communication:'Comunicación', other:'Otro', utilities:'Utilities', internet:'Internet/Telecom', rent:'Renta', insurance:'Seguro' };
+
+// ── DASHBOARD ──────────────────────────────────────────────────────────────────
+function renderDashboard() {
+  const activeGrants = state.grants.filter(g => g.status === 'active');
+  const pipeGrants = state.grants.filter(g => ['applied','prospecting'].includes(g.status));
+  const totalAwarded = activeGrants.reduce((a,g) => a+(g.awarded||0), 0);
+  const totalPipeline = pipeGrants.reduce((a,g) => a+(g.amount||0), 0);
+  const totalReceived = state.grants.reduce((a,g) => a+(g.received||0), 0);
+  const monthlyRev = state.revenue.filter(r=>r.status!=='paused').reduce((a,r) => a+monthlyEquiv(r.amount,r.freq), 0);
+  const monthlyBills = state.bills.reduce((a,b) => a+b.amount, 0);
+  const monthlySubs = state.subscriptions.filter(s=>s.active).reduce((a,s) => a+monthlyEquiv(s.amount,s.freq), 0);
+  const monthlyExp = monthlyBills + monthlySubs;
+  const net = monthlyRev - monthlyExp;
+
+  document.getElementById('kpi-grid').innerHTML = [
+    { lbl:'Grants Activos (otorgado)', val:fmt(totalAwarded), hint:activeGrants.length+' activo(s)', cls:'' },
+    { lbl:'Pipeline de Grants', val:fmt(totalPipeline), hint:pipeGrants.length+' en proceso', cls:'' },
+    { lbl:'Fondos Recibidos', val:fmt(totalReceived), hint:'Acumulado total', cls:'' },
+    { lbl:'Ingresos Mensuales Est.', val:fmt(monthlyRev), hint:state.revenue.filter(r=>r.status!=='paused').length+' fuentes', cls:'green' },
+    { lbl:'Gastos Fijos/mes', val:fmt(monthlyExp), hint:'Facturas + suscripciones', cls:'red' },
+    { lbl:'Flujo Neto/mes', val:fmt(net), hint:net>=0?'Superávit':'Déficit', cls:net>=0?'green':'red' }
+  ].map(k=>`<div class="kpi ${k.cls}"><div class="lbl">${k.lbl}</div><div class="val">${k.val}</div><div class="hint">${k.hint}</div></div>`).join('');
+
+  // Grants table
+  let gs = '<table><tbody>';
+  state.grants.forEach(g => {
+    gs += `<tr><td>${g.name}</td><td>${fmt(g.amount)}</td><td><span class="badge ${SB[g.status]}">${SL[g.status]}</span></td></tr>`;
+  });
+  gs += '</tbody></table>';
+  document.getElementById('dash-grants').innerHTML = gs;
+
+  // Upcoming
+  const items = [];
+  state.grants.filter(g=>g.deadline).forEach(g => items.push({ label:g.name, type:'Grant', days:daysUntil(g.deadline), date:g.deadline }));
+  state.deliverables.filter(d=>d.deadline&&!d.completed).forEach(d => items.push({ label:d.name, type:'Entregable', days:daysUntil(d.deadline) }));
+  items.sort((a,b) => (a.days??9999)-(b.days??9999));
+  let up = '<table><tbody>';
+  items.slice(0,7).forEach(i => {
+    up += `<tr><td style="max-width:200px;">${i.label}</td><td><span class="badge badge-blue" style="font-size:10px;">${i.type}</span></td><td>${daysBadge(i.days)}</td></tr>`;
+  });
+  if (!items.length) up += '<tr><td colspan="3" style="color:var(--muted);padding:20px;text-align:center;">Sin vencimientos próximos</td></tr>';
+  up += '</tbody></table>';
+  document.getElementById('dash-upcoming').innerHTML = up;
+
+  // Revenue
+  let rv = '<table><tbody>';
+  state.revenue.forEach(r => {
+    rv += `<tr><td>${r.desc}</td><td class="text-right fw-bold">${fmt(monthlyEquiv(r.amount,r.freq))}/mes</td></tr>`;
+  });
+  rv += `<tr><td class="fw-bold">Total</td><td class="text-right fw-bold text-green">${fmt(monthlyRev)}</td></tr>`;
+  rv += '</tbody></table>';
+  document.getElementById('dash-revenue').innerHTML = rv;
+
+  // Expenses
+  let ex = '<table><tbody>';
+  state.bills.forEach(b => { ex += `<tr><td>${b.desc}</td><td class="text-right">${fmt(b.amount)}</td></tr>`; });
+  ex += '<tr><td colspan="2" style="font-size:11px;color:var(--muted);padding:4px 12px;background:#f8fafd;">— Suscripciones —</td></tr>';
+  state.subscriptions.filter(s=>s.active).forEach(s => { ex += `<tr><td>${s.name}</td><td class="text-right">${fmt(monthlyEquiv(s.amount,s.freq))}</td></tr>`; });
+  ex += `<tr><td class="fw-bold">Total</td><td class="text-right fw-bold text-red">${fmt(monthlyExp)}</td></tr>`;
+  ex += '</tbody></table>';
+  document.getElementById('dash-expenses').innerHTML = ex;
+}
+
+// ── GRANTS ─────────────────────────────────────────────────────────────────────
+function renderGrants() {
+  const tbody = document.getElementById('grants-tbody');
+  if (!state.grants.length) { tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:28px;">No hay grants</td></tr>'; return; }
+  tbody.innerHTML = state.grants.map(g => {
+    const pct = g.awarded > 0 ? Math.min(100, Math.round((g.received||0)/g.awarded*100)) : 0;
+    const dl = g.deadline ? `${fmtDate(g.deadline)} <small style="color:var(--muted)">(${daysBadge(daysUntil(g.deadline))})</small>` : '—';
+    return `<tr>
+      <td><strong>${g.name}</strong>${g.notes?`<br><small style="color:var(--muted)">${g.notes}</small>`:''}</td>
+      <td>${g.source}</td>
+      <td>${fmt(g.amount)}${g.awarded&&g.awarded!==g.amount?`<br><small class="text-green">Otorgado: ${fmt(g.awarded)}</small>`:''}</td>
+      <td><span class="badge ${SB[g.status]}">${SL[g.status]}</span></td>
+      <td style="white-space:nowrap;">${dl}</td>
+      <td>${fmt(g.received||0)}</td>
+      <td style="width:90px;">${g.awarded>0?`<div class="progress-bar"><div class="progress-fill" style="width:${pct}%;background:var(--green);"></div></div><small>${pct}%</small>`:'—'}</td>
+      <td style="white-space:nowrap;">
+        <button class="btn btn-sm btn-gray" onclick="openGrantModal('${g.id}')">Editar</button>
+        <button class="btn btn-sm btn-danger" onclick="delGrant('${g.id}')">✕</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+function openGrantModal(id) {
+  const f = document.getElementById('grant-form');
+  f.style.display = 'block';
+  f.scrollIntoView({ behavior:'smooth' });
+  editingId.grant = id || null;
+  document.getElementById('grant-form-title').textContent = id ? 'Editar Grant' : 'Nuevo Grant';
+  const g = id ? state.grants.find(x=>x.id===id) : {};
+  document.getElementById('gf-name').value = g.name||'';
+  document.getElementById('gf-source').value = g.source||'';
+  document.getElementById('gf-amount').value = g.amount||'';
+  document.getElementById('gf-awarded').value = g.awarded||'';
+  document.getElementById('gf-status').value = g.status||'prospecting';
+  document.getElementById('gf-deadline').value = g.deadline||'';
+  document.getElementById('gf-received').value = g.received||'';
+  document.getElementById('gf-notes').value = g.notes||'';
+}
+function closeGrantForm() { document.getElementById('grant-form').style.display='none'; editingId.grant=null; }
+function saveGrant() {
+  const g = {
+    id: editingId.grant || uid(),
+    name: document.getElementById('gf-name').value.trim(),
+    source: document.getElementById('gf-source').value.trim(),
+    amount: parseFloat(document.getElementById('gf-amount').value)||0,
+    awarded: parseFloat(document.getElementById('gf-awarded').value)||0,
+    status: document.getElementById('gf-status').value,
+    deadline: document.getElementById('gf-deadline').value,
+    received: parseFloat(document.getElementById('gf-received').value)||0,
+    notes: document.getElementById('gf-notes').value.trim()
+  };
+  if (!g.name) return alert('El nombre es requerido.');
+  if (editingId.grant) { const i=state.grants.findIndex(x=>x.id===editingId.grant); state.grants[i]=g; }
+  else state.grants.push(g);
+  closeGrantForm(); saveState(); renderGrants(); renderDashboard();
+}
+function delGrant(id) { if (!confirm('¿Eliminar?')) return; state.grants=state.grants.filter(g=>g.id!==id); saveState(); renderGrants(); renderDashboard(); }
+
+// ── REVENUE ────────────────────────────────────────────────────────────────────
+function renderRevenue() {
+  const tbody = document.getElementById('revenue-tbody');
+  if (!state.revenue.length) { tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:28px;">No hay ingresos</td></tr>'; return; }
+  const statusBadge = { active:'badge-green', pending:'badge-yellow', paused:'badge-gray' };
+  const statusLbl = { active:'Confirmado', pending:'Pendiente', paused:'Pausado' };
+  tbody.innerHTML = state.revenue.map(r => `<tr>
+    <td><strong>${r.desc}</strong></td>
+    <td>${fmt(r.amount)}</td>
+    <td>${FL[r.freq]||r.freq}</td>
+    <td>${fmtDate(r.nextDate)}</td>
+    <td><span class="badge ${statusBadge[r.status]||'badge-gray'}">${statusLbl[r.status]||r.status}</span></td>
+    <td style="white-space:nowrap;">
+      <button class="btn btn-sm btn-gray" onclick="openRevenueModal('${r.id}')">Editar</button>
+      <button class="btn btn-sm btn-danger" onclick="delRevenue('${r.id}')">✕</button>
+    </td>
+  </tr>`).join('');
+}
+function openRevenueModal(id) {
+  const f = document.getElementById('revenue-form');
+  f.style.display = 'block'; f.scrollIntoView({ behavior:'smooth' });
+  editingId.revenue = id||null;
+  const r = id ? state.revenue.find(x=>x.id===id) : {};
+  document.getElementById('rf-desc').value = r.desc||'';
+  document.getElementById('rf-amount').value = r.amount||'';
+  document.getElementById('rf-freq').value = r.freq||'monthly';
+  document.getElementById('rf-next').value = r.nextDate||'';
+  document.getElementById('rf-status').value = r.status||'active';
+}
+function closeRevenueForm() { document.getElementById('revenue-form').style.display='none'; editingId.revenue=null; }
+function saveRevenue() {
+  const r = {
+    id: editingId.revenue||uid(),
+    desc: document.getElementById('rf-desc').value.trim(),
+    amount: parseFloat(document.getElementById('rf-amount').value)||0,
+    freq: document.getElementById('rf-freq').value,
+    nextDate: document.getElementById('rf-next').value,
+    status: document.getElementById('rf-status').value
+  };
+  if (!r.desc) return alert('La descripción es requerida.');
+  if (editingId.revenue) { const i=state.revenue.findIndex(x=>x.id===editingId.revenue); state.revenue[i]=r; }
+  else state.revenue.push(r);
+  closeRevenueForm(); saveState(); renderRevenue(); renderDashboard();
+}
+function delRevenue(id) { if (!confirm('¿Eliminar?')) return; state.revenue=state.revenue.filter(r=>r.id!==id); saveState(); renderRevenue(); renderDashboard(); }
+
+// ── DELIVERABLES ──────────────────────────────────────────────────────────────
+function renderDeliverables() {
+  const tbody = document.getElementById('deliverables-tbody');
+  if (!state.deliverables.length) { tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:28px;">No hay entregables</td></tr>'; return; }
+  tbody.innerHTML = state.deliverables.map(d => {
+    const days = daysUntil(d.deadline);
+    return `<tr${d.completed?' style="opacity:.6;"':''}>
+      <td>${d.name}</td>
+      <td>${d.contract}</td>
+      <td style="white-space:nowrap;">${fmtDate(d.deadline)} <small>${daysBadge(days)}</small></td>
+      <td>${d.value ? fmt(d.value) : '—'}</td>
+      <td><span class="badge ${DSB[d.status]}">${DSL[d.status]}</span></td>
+      <td style="text-align:center;"><input type="checkbox" class="toggle-chk" ${d.completed?'checked':''} onchange="toggleDeliverable('${d.id}',this.checked)"></td>
+      <td style="white-space:nowrap;">
+        <button class="btn btn-sm btn-gray" onclick="openDeliverableModal('${d.id}')">Editar</button>
+        <button class="btn btn-sm btn-danger" onclick="delDeliverable('${d.id}')">✕</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+function toggleDeliverable(id, val) {
+  const d = state.deliverables.find(x=>x.id===id);
+  if (d) { d.completed=val; if(val) d.status='completed'; else if(d.status==='completed') d.status='pending'; }
+  saveState(); renderDeliverables();
+}
+function openDeliverableModal(id) {
+  const f = document.getElementById('deliverable-form');
+  f.style.display='block'; f.scrollIntoView({ behavior:'smooth' });
+  editingId.deliverable = id||null;
+  const d = id ? state.deliverables.find(x=>x.id===id) : {};
+  document.getElementById('df-name').value = d.name||'';
+  document.getElementById('df-contract').value = d.contract||'';
+  document.getElementById('df-deadline').value = d.deadline||'';
+  document.getElementById('df-value').value = d.value||'';
+  document.getElementById('df-status').value = d.status||'pending';
+}
+function closeDeliverableForm() { document.getElementById('deliverable-form').style.display='none'; editingId.deliverable=null; }
+function saveDeliverable() {
+  const d = {
+    id: editingId.deliverable||uid(),
+    name: document.getElementById('df-name').value.trim(),
+    contract: document.getElementById('df-contract').value.trim(),
+    deadline: document.getElementById('df-deadline').value,
+    value: parseFloat(document.getElementById('df-value').value)||0,
+    status: document.getElementById('df-status').value,
+    completed: document.getElementById('df-status').value==='completed'
+  };
+  if (!d.name) return alert('El nombre es requerido.');
+  if (editingId.deliverable) { const i=state.deliverables.findIndex(x=>x.id===editingId.deliverable); state.deliverables[i]=d; }
+  else state.deliverables.push(d);
+  closeDeliverableForm(); saveState(); renderDeliverables();
+}
+function delDeliverable(id) { if (!confirm('¿Eliminar?')) return; state.deliverables=state.deliverables.filter(d=>d.id!==id); saveState(); renderDeliverables(); }
+
+// ── SUBSCRIPTIONS ─────────────────────────────────────────────────────────────
+function renderSubs() {
+  const tbody = document.getElementById('subs-tbody');
+  if (!state.subscriptions.length) { tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:28px;">No hay suscripciones</td></tr>'; return; }
+  tbody.innerHTML = state.subscriptions.map(s => `<tr>
+    <td><strong>${s.name}</strong></td>
+    <td>${fmt(monthlyEquiv(s.amount,s.freq))}</td>
+    <td>${FL[s.freq]||s.freq}</td>
+    <td>${s.day?'Día '+s.day:'—'}</td>
+    <td>${CL[s.category]||s.category}</td>
+    <td>${s.note?`<span style="color:var(--yellow);font-size:12px;">⚠ ${s.note}</span>`:'—'}</td>
+    <td style="text-align:center;"><input type="checkbox" class="toggle-chk" ${s.active?'checked':''} onchange="toggleSub('${s.id}',this.checked)"></td>
+    <td style="white-space:nowrap;">
+      <button class="btn btn-sm btn-gray" onclick="openSubModal('${s.id}')">Editar</button>
+      <button class="btn btn-sm btn-danger" onclick="delSub('${s.id}')">✕</button>
+    </td>
+  </tr>`).join('');
+  const total = state.subscriptions.filter(s=>s.active).reduce((a,s)=>a+monthlyEquiv(s.amount,s.freq),0);
+  document.getElementById('subs-total').textContent = fmt(total)+'/mes';
+}
+function toggleSub(id, val) {
+  const s=state.subscriptions.find(x=>x.id===id); if(s) s.active=val;
+  saveState(); renderSubs(); renderDashboard();
+}
+function openSubModal(id) {
+  const f=document.getElementById('sub-form');
+  f.style.display='block'; f.scrollIntoView({ behavior:'smooth' });
+  editingId.sub = id||null;
+  const s = id ? state.subscriptions.find(x=>x.id===id) : {};
+  document.getElementById('sf-name').value = s.name||'';
+  document.getElementById('sf-amount').value = s.amount||'';
+  document.getElementById('sf-freq').value = s.freq||'monthly';
+  document.getElementById('sf-day').value = s.day||'';
+  document.getElementById('sf-cat').value = s.category||'technology';
+  document.getElementById('sf-note').value = s.note||'';
+}
+function closeSubForm() { document.getElementById('sub-form').style.display='none'; editingId.sub=null; }
+function saveSub() {
+  const s = {
+    id: editingId.sub||uid(),
+    name: document.getElementById('sf-name').value.trim(),
+    amount: parseFloat(document.getElementById('sf-amount').value)||0,
+    freq: document.getElementById('sf-freq').value,
+    day: parseInt(document.getElementById('sf-day').value)||null,
+    category: document.getElementById('sf-cat').value,
+    note: document.getElementById('sf-note').value.trim(),
+    active: true
+  };
+  if (!s.name) return alert('El nombre es requerido.');
+  if (editingId.sub) { const i=state.subscriptions.findIndex(x=>x.id===editingId.sub); s.active=state.subscriptions[i].active; state.subscriptions[i]=s; }
+  else state.subscriptions.push(s);
+  closeSubForm(); saveState(); renderSubs(); renderDashboard();
+}
+function delSub(id) { if (!confirm('¿Eliminar?')) return; state.subscriptions=state.subscriptions.filter(s=>s.id!==id); saveState(); renderSubs(); renderDashboard(); }
+
+// ── BILLS ──────────────────────────────────────────────────────────────────────
+function renderBills() {
+  const tbody = document.getElementById('bills-tbody');
+  if (!state.bills.length) { tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:28px;">No hay facturas</td></tr>'; return; }
+  tbody.innerHTML = state.bills.map(b => {
+    const next = nextBillDate(b.day);
+    const days = daysUntil(next);
+    return `<tr>
+      <td><strong>${b.desc}</strong></td>
+      <td>${fmt(b.amount)}</td>
+      <td>Día ${b.day}</td>
+      <td style="white-space:nowrap;">${fmtDate(next)} <small>${daysBadge(days)}</small></td>
+      <td>${b.paid?'<span class="badge badge-green">Pagado</span>':'<span class="badge badge-yellow">Pendiente</span>'}</td>
+      <td style="text-align:center;"><input type="checkbox" class="toggle-chk" ${b.paid?'checked':''} onchange="toggleBill('${b.id}',this.checked)"></td>
+      <td style="white-space:nowrap;">
+        <button class="btn btn-sm btn-gray" onclick="openBillModal('${b.id}')">Editar</button>
+        <button class="btn btn-sm btn-danger" onclick="delBill('${b.id}')">✕</button>
+      </td>
+    </tr>`;
+  }).join('');
+  document.getElementById('bills-total').textContent = fmt(state.bills.reduce((a,b)=>a+b.amount,0))+'/mes';
+}
+function toggleBill(id, val) {
+  const b=state.bills.find(x=>x.id===id); if(b) b.paid=val;
+  saveState(); renderBills();
+}
+function openBillModal(id) {
+  const f=document.getElementById('bill-form');
+  f.style.display='block'; f.scrollIntoView({ behavior:'smooth' });
+  editingId.bill = id||null;
+  const b = id ? state.bills.find(x=>x.id===id) : {};
+  document.getElementById('bf-desc').value = b.desc||'';
+  document.getElementById('bf-amount').value = b.amount||'';
+  document.getElementById('bf-day').value = b.day||'';
+  document.getElementById('bf-cat').value = b.category||'utilities';
+}
+function closeBillForm() { document.getElementById('bill-form').style.display='none'; editingId.bill=null; }
+function saveBill() {
+  const b = {
+    id: editingId.bill||uid(),
+    desc: document.getElementById('bf-desc').value.trim(),
+    amount: parseFloat(document.getElementById('bf-amount').value)||0,
+    day: parseInt(document.getElementById('bf-day').value)||1,
+    category: document.getElementById('bf-cat').value,
+    paid: false
+  };
+  if (!b.desc) return alert('La descripción es requerida.');
+  if (editingId.bill) { const i=state.bills.findIndex(x=>x.id===editingId.bill); b.paid=state.bills[i].paid; state.bills[i]=b; }
+  else state.bills.push(b);
+  closeBillForm(); saveState(); renderBills(); renderDashboard();
+}
+function delBill(id) { if (!confirm('¿Eliminar?')) return; state.bills=state.bills.filter(b=>b.id!==id); saveState(); renderBills(); renderDashboard(); }
+
+// ── CASH FLOW ──────────────────────────────────────────────────────────────────
+function renderCashFlow() {
+  const inp = document.getElementById('cf-balance');
+  const balance = parseFloat(inp.value) || state.cfBalance || 0;
+  state.cfBalance = balance; saveState();
+
+  const now = new Date();
+  const months = Array.from({length:6}, (_,i) => {
+    const d = new Date(now.getFullYear(), now.getMonth()+i, 1);
+    return { label: d.toLocaleDateString('es-PR',{month:'long',year:'numeric'}) };
+  });
+
+  const monthlyRev = state.revenue.filter(r=>r.status!=='paused').reduce((a,r)=>a+monthlyEquiv(r.amount,r.freq),0);
+  const monthlyExp = state.bills.reduce((a,b)=>a+b.amount,0) + state.subscriptions.filter(s=>s.active).reduce((a,s)=>a+monthlyEquiv(s.amount,s.freq),0);
+  const net = monthlyRev - monthlyExp;
+
+  let rb = balance;
+  let cards = '<div class="cashflow-grid">';
+  months.forEach(m => {
+    rb += net;
+    cards += `<div class="cf-card">
+      <div class="cf-month">${m.label.charAt(0).toUpperCase()+m.label.slice(1)}</div>
+      <div class="cf-net" style="color:${net>=0?'var(--green)':'var(--red)'}">${fmt(net)}</div>
+      <div class="cf-det">+ Ingresos: ${fmt(monthlyRev)}</div>
+      <div class="cf-det">− Gastos: ${fmt(monthlyExp)}</div>
+      <div class="cf-det" style="margin-top:6px;font-weight:700;color:${rb>=0?'var(--green)':'var(--red)'}">Saldo: ${fmt(rb)}</div>
+    </div>`;
+  });
+  cards += '</div>';
+
+  rb = balance;
+  let rows = '';
+  months.forEach(m => {
+    rb += net;
+    rows += `<tr>
+      <td>${m.label.charAt(0).toUpperCase()+m.label.slice(1)}</td>
+      <td class="text-green">${fmt(monthlyRev)}</td>
+      <td class="text-red">${fmt(monthlyExp)}</td>
+      <td class="${net>=0?'text-green':'text-red'} fw-bold">${fmt(net)}</td>
+      <td class="${rb>=0?'text-green':'text-red'} fw-bold">${fmt(rb)}</td>
+    </tr>`;
+  });
+
+  document.getElementById('cashflow-content').innerHTML = cards + `
+    <div class="card" style="padding:0;overflow:hidden;">
+      <table><thead><tr><th>Mes</th><th>Ingresos</th><th>Gastos</th><th>Flujo Neto</th><th>Saldo Acumulado</th></tr></thead>
+      <tbody>${rows}</tbody></table>
+    </div>`;
+  inp.value = balance;
+}
+
+// ── CHARGE ANALYZER ───────────────────────────────────────────────────────────
+function analyzeCharge() {
+  const amt = parseFloat(document.getElementById('ca-amount').value);
+  const desc = document.getElementById('ca-desc').value.trim().toLowerCase();
+  const date = document.getElementById('ca-date').value || today();
+  if (isNaN(amt)) return alert('Introduce el monto del cargo.');
+
+  const matches = [];
+  state.subscriptions.filter(s=>s.active).forEach(s => {
+    const mAmt = monthlyEquiv(s.amount, s.freq);
+    const diff = Math.abs(mAmt - amt);
+    const pct = diff / (amt||1);
+    const nameHit = desc && s.name.toLowerCase().split(' ').some(w => desc.includes(w) && w.length > 2);
+    if (pct <= 0.05 || nameHit) matches.push({ type:'Suscripción', name:s.name, amount:mAmt, diff, confidence: nameHit&&pct<=0.05?'Alta':nameHit||pct<=0.05?'Media':'Baja', note:s.note });
+  });
+  state.bills.forEach(b => {
+    const diff = Math.abs(b.amount - amt);
+    const pct = diff / (amt||1);
+    const nameHit = desc && b.desc.toLowerCase().split(' ').some(w => desc.includes(w) && w.length > 2);
+    if (pct <= 0.15 || nameHit) matches.push({ type:'Factura', name:b.desc, amount:b.amount, diff, confidence:nameHit&&pct<=0.1?'Alta':'Media', note:'' });
+  });
+  matches.sort((a,b) => a.diff - b.diff);
+
+  const confB = { Alta:'badge-green', Media:'badge-yellow', Baja:'badge-gray' };
+  let html = '<div class="charge-result">';
+  if (!matches.length) {
+    html += `<h3>Sin coincidencias para ${fmt(amt)}</h3><p style="color:var(--muted);font-size:13px;">No se encontró un match en registros existentes.</p>`;
+  } else {
+    html += `<h3>${matches.length} coincidencia(s) para ${fmt(amt)}</h3><table><thead><tr><th>Tipo</th><th>Nombre</th><th>Monto</th><th>Diferencia</th><th>Confianza</th></tr></thead><tbody>`;
+    matches.forEach(m => {
+      html += `<tr><td><span class="badge badge-blue">${m.type}</span></td><td>${m.name}${m.note?`<br><small style="color:var(--yellow)">${m.note}</small>`:''}</td><td>${fmt(m.amount)}</td><td>${fmt(m.diff)}</td><td><span class="badge ${confB[m.confidence]}">${m.confidence}</span></td></tr>`;
+    });
+    html += '</tbody></table>';
+  }
+  html += '</div>';
+  document.getElementById('charge-result').innerHTML = html;
+
+  const topMatch = matches.length ? `${matches[0].name} (${matches[0].confidence})` : 'Sin coincidencia';
+  state.chargeHistory.unshift({ id:uid(), date, amount:amt, desc:document.getElementById('ca-desc').value.trim()||'—', match:topMatch });
+  if (state.chargeHistory.length > 50) state.chargeHistory = state.chargeHistory.slice(0,50);
+  saveState(); renderChargeHistory();
+}
+
+function renderChargeHistory() {
+  const tbody = document.getElementById('charges-history');
+  if (!state.chargeHistory.length) { tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:28px;">Sin historial</td></tr>'; return; }
+  tbody.innerHTML = state.chargeHistory.map(c => `<tr>
+    <td>${fmtDate(c.date)}</td>
+    <td class="fw-bold">${fmt(c.amount)}</td>
+    <td>${c.desc}</td>
+    <td>${c.match}</td>
+    <td><button class="btn btn-sm btn-danger" onclick="delCharge('${c.id}')">✕</button></td>
+  </tr>`).join('');
+}
+function delCharge(id) { state.chargeHistory=state.chargeHistory.filter(c=>c.id!==id); saveState(); renderChargeHistory(); }
+
+// ── TABS ───────────────────────────────────────────────────────────────────────
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(c=>c.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-'+btn.dataset.tab).classList.add('active');
+    if (btn.dataset.tab === 'cashflow') renderCashFlow();
+  });
+});
+
+// ── PWA ────────────────────────────────────────────────────────────────────────
+let deferredPrompt = null;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  document.getElementById('install-banner').style.display = 'flex';
+});
+document.getElementById('install-btn').addEventListener('click', async () => {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  const { outcome } = await deferredPrompt.userChoice;
+  deferredPrompt = null;
+  document.getElementById('install-banner').style.display = 'none';
+});
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+
+// ── INIT ───────────────────────────────────────────────────────────────────────
+loadState();
+document.getElementById('cf-balance').value = state.cfBalance || 0;
+renderDashboard();
+renderGrants();
+renderRevenue();
+renderDeliverables();
+renderSubs();
+renderBills();
+renderChargeHistory();
+</script>
+</body>
+</html>
